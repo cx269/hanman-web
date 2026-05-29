@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>畅聊韩漫 - about me</title>
+
+<!-- Supabase SDK -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+  /* ===== 设计系统 ===== */
+  :root {
+    --yellow: #FFD740;
+    --yellow-dark: #F0C000;
+    --yellow-light: #FFF0A0;
+    --black: #1A1A1A;
+    --black-light: #333;
+    --white: #FFFEF0;
+    --gray: #888;
+    --gray-light: #F5F0D0;
+    --red: #E53935;
+    --font-hand: 'Ma Shan Zheng', 'ZCOOL KuaiLe', cursive;
+    --font-body: 'Noto Sans SC', 'PingFang SC', sans-serif;
+    --radius: 16px;
+    --shadow: 3px 3px 0 var(--black);
+    --shadow-hover: 5px 5px 0 var(--black);
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--yellow);
+    font-family: var(--font-body);
+    color: var(--black);
+    min-height: 100vh;
+  }
+
+  /* ===== 通用组件 ===== */
+  .page { display: none; min-height: 100vh; }
+  .page.active { display: block; }
+
+  /* 导航栏 */
+  .navbar {
+    background: var(--black);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .navbar-logo {
+    font-family: var(--font-hand);
+    font-size: 22px;
+    color: var(--yellow);
+    cursor: pointer;
+    letter-spacing: 2px;
+  }
+  .navbar-nav {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .nav-btn {
+    background: none;
+    border: 2px solid var(--yellow);
+    color: var(--yellow);
+    padding: 6px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 14px;
+    font-family: var(--font-body);
+    transition: all 0.2s;
+  }
+  .nav-btn:hover, .nav-btn.active-nav {
+    background: var(--yellow);
+    color: var(--black);
+  }
+  .nav-btn.primary {
+    background: var(--yellow);
+    color: var(--black);
+    font-weight: 700;
+  }
+
+  /* 按钮 */
+  .btn {
+    display: inline-block;
+    padding: 12px 28px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-family: var(--font-body);
+    font-weight: 700;
+    cursor: pointer;
+    border: 3px solid var(--black);
+    transition: transform 0.15s, box-shadow 0.15s;
+    text-decoration: none;
+    text-align: center;
+  }
+  .btn:active { transform: translate(3px, 3px); box-shadow: none; }
+  .btn-black {
+    background: var(--black);
+    color: var(--yellow);
+    box-shadow: var(--shadow);
+  }
+  .btn-black:hover { box-shadow: var(--shadow-hover); transform: translate(-2px, -2px); }
+  .btn-yellow {
+    background: var(--yellow);
+    color: var(--black);
+    box-shadow: var(--shadow);
+  }
+  .btn-yellow:hover { box-shadow: var(--shadow-hover); transform: translate(-2px, -2px); }
+  .btn-outline {
+    background: transparent;
+    color: var(--black);
+    border-color: var(--black);
+    box-shadow: var(--shadow);
+  }
+  .btn-outline:hover { background: var(--black); color: var(--yellow); }
+
+  /* 输入框 */
+  .form-group { margin-bottom: 20px; }
+  .form-label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 8px;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+  }
+  .form-input {
+    width: 100%;
+    padding: 12px 16px;
+    border: 3px solid var(--black);
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-family: var(--font-body);
+    background: var(--white);
+    color: var(--black);
+    outline: none;
+    transition: box-shadow 0.2s;
+  }
+  .form-input:focus {
+    box-shadow: 4px 4px 0 var(--black);
+  }
+  textarea.form-input { resize: vertical; min-height: 120px; }
+
+  /* 卡片 */
+  .card {
+    background: var(--white);
+    border: 3px solid var(--black);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 20px;
+    transition: box-shadow 0.2s, transform 0.2s;
+  }
+  .card:hover {
+    box-shadow: var(--shadow-hover);
+    transform: translate(-2px, -2px);
+  }
+
+  /* 提示消息 */
+  .toast {
+    position: fixed;
+    top: 80px;
+    right: 24px;
+    z-index: 999;
+    background: var(--black);
+    color: var(--yellow);
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-weight: 700;
+    border: 2px solid var(--yellow);
+    transform: translateX(120%);
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .toast.show { transform: translateX(0); }
+  .toast.error { background: var(--red); color: white; border-color: white; }
+
+  /* 标签 */
+  .tag {
+    display: inline-block;
+    background: var(--yellow);
+    color: var(--black);
+    border: 2px solid var(--black);
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .tag.dark { background: var(--black); color: var(--yellow); }
+
+  /* ===== 首页 ===== */
+  #page-home {
+    background: var(--yellow);
+  }
+
+  .hero {
+    min-height: calc(100vh - 60px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 40px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-deco {
+    position: absolute;
+    font-size: 180px;
+    opacity: 0.06;
+    font-family: var(--font-hand);
+    pointer-events: none;
+    user-select: none;
+    animation: float 6s ease-in-out infinite;
+  }
+  .hero-deco:nth-child(1) { top: -20px; left: -40px; }
+  .hero-deco:nth-child(2) { bottom: -20px; right: -40px; animation-delay: 3s; }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-20px) rotate(5deg); }
+  }
+
+  .hero-title {
+    font-family: var(--font-hand);
+    font-size: clamp(64px, 12vw, 120px);
+    line-height: 1;
+    color: var(--black);
+    letter-spacing: 4px;
+    margin-bottom: 8px;
+    position: relative;
+  }
+
+  .hero-sub {
+    font-size: clamp(14px, 2vw, 18px);
+    color: var(--black);
+    opacity: 0.6;
+    font-style: italic;
+    margin-bottom: 40px;
+    letter-spacing: 3px;
+  }
+
+  /* SVG wave deco */
+  .hero-wave {
+    margin-bottom: 40px;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* 帖子列表区 */
+  .section {
+    padding: 40px 24px;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  .section-title {
+    font-family: var(--font-hand);
+    font-size: 32px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 3px;
+    background: var(--black);
+    border-radius: 2px;
+  }
+
+  .post-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+  }
+
+  .post-card {
+    cursor: pointer;
+  }
+  .post-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--yellow-dark);
+    border: 2px solid var(--black);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .post-author { font-weight: 700; font-size: 14px; }
+  .post-time { font-size: 12px; color: var(--gray); margin-left: auto; }
+  .post-title { font-size: 17px; font-weight: 700; margin-bottom: 8px; line-height: 1.4; }
+  .post-excerpt { font-size: 14px; color: var(--black-light); line-height: 1.6; margin-bottom: 12px; }
+  .post-footer { display: flex; align-items: center; gap: 12px; }
+  .post-like {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--black-light);
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .post-like:hover { border-color: var(--black); background: var(--yellow-light); }
+  .post-like.liked { color: var(--red); }
+  .post-comment-count { font-size: 13px; color: var(--gray); margin-left: auto; }
+
+  /* ===== 登录/注册页 ===== */
+  #page-auth {
+    background: var(--yellow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 80px 24px;
+  }
+
+  .auth-box {
+    background: var(--white);
+    border: 3px solid var(--black);
+    border-radius: 24px;
+    box-shadow: 6px 6px 0 var(--black);
+    padding: 48px 40px;
+    width: 100%;
+    max-width: 440px;
+  }
+
+  .auth-logo {
+    font-family: var(--font-hand);
+    font-size: 36px;
+    text-align: center;
+    margin-bottom: 8px;
+    color: var(--black);
+  }
+  .auth-tagline {
+    text-align: center;
+    color: var(--gray);
+    font-size: 13px;
+    margin-bottom: 32px;
+    font-style: italic;
+  }
+
+  .auth-tabs {
+    display: flex;
+    border: 3px solid var(--black);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+  .auth-tab {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    cursor: pointer;
+    font-weight: 700;
+    font-size: 15px;
+    background: none;
+    border: none;
+    transition: all 0.2s;
+    font-family: var(--font-body);
+  }
+  .auth-tab.active { background: var(--black); color: var(--yellow); }
+  .auth-tab:not(.active):hover { background: var(--yellow-light); }
+
+  /* ===== 发帖页 ===== */
+  #page-post {
+    background: var(--yellow);
+    padding: 80px 24px 40px;
+  }
+  .post-form-wrap {
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  .page-heading {
+    font-family: var(--font-hand);
+    font-size: 40px;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .page-heading span { font-size: 32px; }
+
+  .char-count {
+    text-align: right;
+    font-size: 12px;
+    color: var(--gray);
+    margin-top: 4px;
+  }
+
+  .manga-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .manga-tag-btn {
+    padding: 6px 16px;
+    border-radius: 999px;
+    border: 2px solid var(--black);
+    background: var(--yellow-light);
+    cursor: pointer;
+    font-size: 13px;
+    font-family: var(--font-body);
+    transition: all 0.2s;
+  }
+  .manga-tag-btn.selected { background: var(--black); color: var(--yellow); }
+
+  /* ===== 帖子详情页 ===== */
+  #page-detail {
+    background: var(--yellow);
+    padding: 80px 24px 40px;
+  }
+  .detail-wrap {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .detail-title {
+    font-family: var(--font-hand);
+    font-size: 36px;
+    margin: 16px 0;
+    line-height: 1.3;
+  }
+  .detail-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .detail-body {
+    font-size: 16px;
+    line-height: 1.9;
+    color: var(--black);
+    margin-bottom: 32px;
+  }
+  .detail-actions {
+    display: flex;
+    gap: 12px;
+    padding: 20px 0;
+    border-top: 3px solid var(--black);
+    border-bottom: 3px solid var(--black);
+    margin-bottom: 32px;
+  }
+  .like-btn-big {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border: 3px solid var(--black);
+    border-radius: 999px;
+    background: var(--yellow-light);
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 700;
+    transition: all 0.2s;
+    font-family: var(--font-body);
+  }
+  .like-btn-big:hover { background: var(--yellow); transform: scale(1.05); }
+  .like-btn-big.liked { background: var(--black); color: var(--yellow); }
+
+  /* 评论区 */
+  .comments-section h3 {
+    font-family: var(--font-hand);
+    font-size: 26px;
+    margin-bottom: 20px;
+  }
+  .comment-form {
+    background: var(--white);
+    border: 3px solid var(--black);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+  }
+  .comment-list { display: flex; flex-direction: column; gap: 16px; }
+  .comment-item {
+    background: var(--white);
+    border: 2px solid var(--black);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .comment-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .comment-author { font-weight: 700; font-size: 14px; }
+  .comment-time { font-size: 12px; color: var(--gray); margin-left: auto; }
+  .comment-body { font-size: 14px; line-height: 1.7; color: var(--black); }
+
+  /* ===== 个人主页 ===== */
+  #page-profile {
+    background: var(--yellow);
+    padding: 80px 24px 40px;
+  }
+  .profile-wrap { max-width: 800px; margin: 0 auto; }
+  .profile-header {
+    background: var(--white);
+    border: 3px solid var(--black);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+    padding: 32px;
+    margin-bottom: 32px;
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .profile-avatar {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: var(--yellow-dark);
+    border: 3px solid var(--black);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-hand);
+    font-size: 36px;
+    flex-shrink: 0;
+  }
+  .profile-info { flex: 1; min-width: 200px; }
+  .profile-name {
+    font-family: var(--font-hand);
+    font-size: 32px;
+    margin-bottom: 4px;
+  }
+  .profile-email { font-size: 14px; color: var(--gray); margin-bottom: 12px; }
+  .profile-stats {
+    display: flex;
+    gap: 24px;
+  }
+  .stat { text-align: center; }
+  .stat-num { font-size: 24px; font-weight: 700; }
+  .stat-label { font-size: 12px; color: var(--gray); }
+
+  /* 空状态 */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--gray);
+  }
+  .empty-state-icon { font-size: 64px; margin-bottom: 16px; }
+  .empty-state-text { font-size: 16px; margin-bottom: 20px; }
+
+  /* loading */
+  .loading {
+    text-align: center;
+    padding: 40px;
+    font-size: 32px;
+    animation: spin 1s linear infinite;
+    display: inline-block;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* 分隔线 */
+  .divider {
+    border: none;
+    border-top: 3px solid var(--black);
+    margin: 24px 0;
+  }
+
+  /* 返回按钮 */
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--black);
+    font-weight: 700;
+    cursor: pointer;
+    padding: 8px 0;
+    font-size: 15px;
+    text-decoration: none;
+    transition: gap 0.2s;
+  }
+  .back-btn:hover { gap: 12px; }
+
+  /* Supabase 配置提示 */
+  .config-banner {
+    background: var(--black);
+    color: var(--yellow);
+    padding: 12px 24px;
+    text-align: center;
+    font-size: 14px;
+    display: none;
+  }
+  .config-banner.show { display: block; }
+  .config-banner a { color: var(--yellow); text-decoration: underline; }
+
+  /* 响应式 */
+  @media (max-width: 600px) {
+    .auth-box { padding: 32px 20px; }
+    .navbar { padding: 12px 16px; }
+    .hero-actions { flex-direction: column; align-items: center; }
+    .profile-header { flex-direction: column; align-items: center; text-align: center; }
+    .profile-stats { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Toast 提示 -->
+<div id="toast" class="toast"></div>
+
+<!-- Supabase配置提示 -->
+<div id="config-banner" class="config-banner">
+  ⚠️ 当前为演示模式（数据存本地）。如需云端实时功能，请配置 Supabase → 
+  <a href="#" onclick="showSupabaseSetup()">点这里查看教程</a>
+</div>
+
+<!-- 导航栏 -->
+<nav class="navbar" id="main-navbar" style="display:none">
+  <div class="navbar-logo" onclick="goPage('home')">畅聊韩漫</div>
+  <div class="navbar-nav" id="nav-items">
+    <button class="nav-btn" onclick="goPage('home')">首页</button>
+    <button class="nav-btn" onclick="goPage('post')">发帖</button>
+    <span id="nav-auth-area"></span>
+  </div>
+</nav>
+
+<!-- ============ 首页 ============ -->
+<div id="page-home" class="page active">
+  <!-- 英雄区 -->
+  <div class="hero">
+    <div class="hero-deco">漫</div>
+    <div class="hero-deco">韩</div>
+    <div class="hero-title">畅聊韩漫</div>
+    <div class="hero-sub">about me · 与同好相遇，聊你所爱</div>
+    <svg class="hero-wave" width="260" height="40" viewBox="0 0 260 40">
+      <path d="M0 20 Q30 0 60 20 Q90 40 120 20 Q150 0 180 20 Q210 40 260 20" 
+            fill="none" stroke="#1A1A1A" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <div class="hero-actions">
+      <button class="btn btn-black" onclick="goPage('auth')">加入我们</button>
+      <button class="btn btn-outline" onclick="scrollToFeed()">看看大家聊什么</button>
+    </div>
+  </div>
+
+  <!-- 帖子列表 -->
+  <div class="section" id="feed-section">
+    <div class="section-title">最新动态</div>
+    <div id="post-list">
+      <div style="text-align:center;padding:40px"><span class="loading">⟳</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 登录/注册页 ============ -->
+<div id="page-auth" class="page">
+  <div class="auth-box">
+    <div class="auth-logo">畅聊韩漫</div>
+    <div class="auth-tagline">about me · 找到你的漫友</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">登录</button>
+      <button class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">注册</button>
+    </div>
+
+    <!-- 登录表单 -->
+    <div id="form-login">
+      <div class="form-group">
+        <label class="form-label">邮箱</label>
+        <input id="login-email" class="form-input" type="email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">密码</label>
+        <input id="login-password" class="form-input" type="password" placeholder="输入密码">
+      </div>
+      <button class="btn btn-black" style="width:100%;justify-content:center" onclick="handleLogin()">登录</button>
+      <p style="text-align:center;margin-top:16px;font-size:13px;color:var(--gray)">
+        还没有账号？<a href="#" onclick="switchAuthTab('register')" style="color:var(--black);font-weight:700">立即注册</a>
+      </p>
+    </div>
+
+    <!-- 注册表单 -->
+    <div id="form-register" style="display:none">
+      <div class="form-group">
+        <label class="form-label">用户名</label>
+        <input id="reg-username" class="form-input" type="text" placeholder="给自己取个好听的名字">
+      </div>
+      <div class="form-group">
+        <label class="form-label">邮箱</label>
+        <input id="reg-email" class="form-input" type="email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">密码（至少6位）</label>
+        <input id="reg-password" class="form-input" type="password" placeholder="设置密码">
+      </div>
+      <button class="btn btn-black" style="width:100%;justify-content:center" onclick="handleRegister()">注册</button>
+      <p style="text-align:center;margin-top:16px;font-size:13px;color:var(--gray)">
+        已有账号？<a href="#" onclick="switchAuthTab('login')" style="color:var(--black);font-weight:700">直接登录</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 发帖页 ============ -->
+<div id="page-post" class="page">
+  <div class="post-form-wrap">
+    <div class="page-heading"><span>✏️</span>发布新帖</div>
+    <div class="card">
+      <div class="form-group">
+        <label class="form-label">帖子标题</label>
+        <input id="new-title" class="form-input" type="text" placeholder="说说你想聊什么韩漫..." maxlength="50" oninput="updateCount(this, 'title-count', 50)">
+        <div class="char-count"><span id="title-count">0</span>/50</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">正文内容</label>
+        <textarea id="new-content" class="form-input" placeholder="详细说说吧，推荐、评价、讨论都可以～" maxlength="2000" oninput="updateCount(this, 'content-count', 2000)"></textarea>
+        <div class="char-count"><span id="content-count">0</span>/2000</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">话题标签（可多选）</label>
+        <div class="manga-tags">
+          <button class="manga-tag-btn" onclick="toggleTag(this,'推荐')">#推荐</button>
+          <button class="manga-tag-btn" onclick="toggleTag(this,'讨论')">#讨论</button>
+          <button class="manga-tag-btn" onclick="toggleTag(this,'爱情漫')">#爱情漫</button>
+          <button class="manga-tag-btn" onclick="toggleTag(this,'玄幻漫')">#玄幻漫</button>
+          <button class="manga-tag-btn" onclick="toggleTag(this,'日常漫')">#日常漫</button>
+          <button class="manga-tag-btn" onclick="toggleTag(this,'完结')">#完结</button>
+          <button class="manga-tag-btn" onclick="toggleTag(this,'新连载')">#新连载</button>
+          <button class="manga-tag-btn" onclick="toggleTag(this,'求推荐')">#求推荐</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <button class="btn btn-black" onclick="handleSubmitPost()">发布帖子</button>
+        <button class="btn btn-outline" onclick="goPage('home')">取消</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 帖子详情页 ============ -->
+<div id="page-detail" class="page">
+  <div class="detail-wrap">
+    <a class="back-btn" onclick="goPage('home')">← 返回首页</a>
+    <div id="detail-content">
+      <div style="text-align:center;padding:40px"><span class="loading">⟳</span></div>
+    </div>
+    <div id="comments-area"></div>
+  </div>
+</div>
+
+<!-- ============ 个人主页 ============ -->
+<div id="page-profile" class="page">
+  <div class="profile-wrap">
+    <div id="profile-content">
+      <div style="text-align:center;padding:40px"><span class="loading">⟳</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =============================================
+// ⚙️ SUPABASE 配置
+// 替换下面两个值即可接入真实后端
+// 从 supabase.com → 项目 → Settings → API 获取
+// =============================================
+const SUPABASE_URL = 'https://ldhindohmsgboupfvgjw.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxkaGluZG9obXNnYm91cGZ2Z2p3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwMjc4NTcsImV4cCI6MjA5NTYwMzg1N30.lrVnrzALtSlouY9n3vT8wUuVs_yJAXigu_7VFwk1Zeo';
+
+const USE_SUPABASE = (SUPABASE_URL !== 'YOUR_SUPABASE_URL');
+
+// 初始化 Supabase（仅在配置后）
+let supabase_client = null;
+if (USE_SUPABASE) {
+  supabase_client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
+// =============================================
+// 本地数据层（Supabase未配置时使用）
+// =============================================
+const LocalDB = {
+  _key: 'hanman_data',
+  _get() {
+    try { return JSON.parse(localStorage.getItem(this._key)) || { users: [], posts: [], comments: [], likes: [] }; }
+    catch { return { users: [], posts: [], comments: [], likes: [] }; }
+  },
+  _save(data) { localStorage.setItem(this._key, JSON.stringify(data)); },
+
+  getSession() {
+    try { return JSON.parse(localStorage.getItem('hanman_session')); } catch { return null; }
+  },
+  setSession(user) { localStorage.setItem('hanman_session', JSON.stringify(user)); },
+  clearSession() { localStorage.removeItem('hanman_session'); },
+
+  register(username, email, password) {
+    const db = this._get();
+    if (db.users.find(u => u.email === email)) return { error: '该邮箱已注册' };
+    const user = { id: Date.now().toString(), username, email, password, created_at: new Date().toISOString() };
+    db.users.push(user);
+    this._save(db);
+    return { user };
+  },
+  login(email, password) {
+    const db = this._get();
+    const user = db.users.find(u => u.email === email && u.password === password);
+    if (!user) return { error: '邮箱或密码错误' };
+    return { user };
+  },
+  createPost(userId, title, content, tags) {
+    const db = this._get();
+    const user = db.users.find(u => u.id === userId);
+    const post = {
+      id: Date.now().toString(), user_id: userId,
+      username: user?.username || '匿名',
+      title, content, tags,
+      created_at: new Date().toISOString(), likes: 0
+    };
+    db.posts.unshift(post);
+    this._save(db);
+    return { post };
+  },
+  getPosts() {
+    const db = this._get();
+    return db.posts;
+  },
+  getPost(id) {
+    return this._get().posts.find(p => p.id === id);
+  },
+  getComments(postId) {
+    const db = this._get();
+    return db.comments.filter(c => c.post_id === postId);
+  },
+  addComment(postId, userId, content) {
+    const db = this._get();
+    const user = db.users.find(u => u.id === userId);
+    const comment = {
+      id: Date.now().toString(), post_id: postId, user_id: userId,
+      username: user?.username || '匿名', content,
+      created_at: new Date().toISOString()
+    };
+    db.comments.push(comment);
+    this._save(db);
+    return { comment };
+  },
+  toggleLike(postId, userId) {
+    const db = this._get();
+    const idx = db.likes.findIndex(l => l.post_id === postId && l.user_id === userId);
+    const post = db.posts.find(p => p.id === postId);
+    if (!post) return { liked: false, count: 0 };
+    if (idx >= 0) {
+      db.likes.splice(idx, 1);
+      post.likes = Math.max(0, (post.likes || 0) - 1);
+      this._save(db);
+      return { liked: false, count: post.likes };
+    } else {
+      db.likes.push({ post_id: postId, user_id: userId });
+      post.likes = (post.likes || 0) + 1;
+      this._save(db);
+      return { liked: true, count: post.likes };
+    }
+  },
+  isLiked(postId, userId) {
+    const db = this._get();
+    return !!db.likes.find(l => l.post_id === postId && l.user_id === userId);
+  },
+  getUserPosts(userId) {
+    return this._get().posts.filter(p => p.user_id === userId);
+  }
+};
+
+// =============================================
+// 全局状态
+// =============================================
+let currentUser = null;
+let currentPostId = null;
+let selectedTags = new Set();
+
+// =============================================
+// 页面路由
+// =============================================
+function goPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  document.getElementById('main-navbar').style.display = 
+    (name === 'auth') ? 'none' : 'flex';
+  window.scrollTo(0, 0);
+
+  if (name === 'home') loadPosts();
+  if (name === 'profile') loadProfile();
+}
+
+function scrollToFeed() {
+  document.getElementById('feed-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+// =============================================
+// Toast 提示
+// =============================================
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+// =============================================
+// 初始化
+// =============================================
+window.addEventListener('DOMContentLoaded', async () => {
+  if (!USE_SUPABASE) {
+    document.getElementById('config-banner').classList.add('show');
+    // 添加几条演示数据
+    const db = LocalDB._get();
+    if (db.posts.length === 0) {
+      db.users.push({ id: 'demo1', username: '漫迷小花', email: 'demo1@test.com', password: '123456', created_at: new Date().toISOString() });
+      db.users.push({ id: 'demo2', username: '追漫人', email: 'demo2@test.com', password: '123456', created_at: new Date().toISOString() });
+      db.posts.push(
+        { id: 'p1', user_id: 'demo1', username: '漫迷小花', title: '强推！《我的完美新郎》太甜了', content: '最近看了这部真的停不下来，男主的人设太合我心了，从冷漠到暖心的转变写得超细腻，推荐给所有喜欢甜宠的漫友！', tags: ['推荐','爱情漫'], likes: 12, created_at: new Date(Date.now()-3600000).toISOString() },
+        { id: 'p2', user_id: 'demo2', username: '追漫人', title: '有没有好看的玄幻韩漫推荐？', content: '最近看完了《女神降临》想找些玄幻向的换换口味，要求：世界观有深度，不要太狗血的那种，谢谢大家！', tags: ['求推荐','玄幻漫'], likes: 5, created_at: new Date(Date.now()-7200000).toISOString() },
+        { id: 'p3', user_id: 'demo1', username: '漫迷小花', title: '《外科医生奉达熙》完结了吗', content: '一直在追这部剧情真的太紧凑了，剧情反转又反转，每次以为能喘口气结果又来新高潮，有同感的朋友吗', tags: ['讨论','完结'], likes: 8, created_at: new Date(Date.now()-86400000).toISOString() }
+      );
+      LocalDB._save(db);
+    }
+  } else {
+    // Supabase 模式：检查登录状态
+    const { data: { session } } = await supabase_client.auth.getSession();
+    if (session) {
+      currentUser = { 
+        id: session.user.id, 
+        email: session.user.email, 
+        username: session.user.user_metadata?.username || session.user.email.split('@')[0] 
+      };
+      // 隐藏演示模式提示
+      document.getElementById('config-banner').classList.remove('show');
+    }
+  }
+
+  // 恢复本地session
+  if (!USE_SUPABASE) {
+    const s = LocalDB.getSession();
+    if (s) currentUser = s;
+  }
+
+  updateNavAuth();
+  loadPosts();
+});
+
+// =============================================
+// 导航用户区
+// =============================================
+function updateNavAuth() {
+  const area = document.getElementById('nav-auth-area');
+  if (currentUser) {
+    area.innerHTML = `
+      <button class="nav-btn" onclick="goPage('profile')">${currentUser.username}</button>
+      <button class="nav-btn" onclick="handleLogout()">退出</button>
+    `;
+  } else {
+    area.innerHTML = `<button class="nav-btn primary" onclick="goPage('auth')">登录 / 注册</button>`;
+  }
+}
+
+// =============================================
+// 认证
+// =============================================
+function switchAuthTab(tab) {
+  document.getElementById('form-login').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('form-register').style.display = tab === 'register' ? 'block' : 'none';
+  document.getElementById('tab-login').className = 'auth-tab' + (tab === 'login' ? ' active' : '');
+  document.getElementById('tab-register').className = 'auth-tab' + (tab === 'register' ? ' active' : '');
+}
+
+async function handleLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  if (!email || !password) { showToast('请填写邮箱和密码', true); return; }
+
+  if (USE_SUPABASE) {
+    const { data, error } = await supabase_client.auth.signInWithPassword({ email, password });
+    if (error) { showToast(error.message, true); return; }
+    currentUser = { id: data.user.id, email: data.user.email, username: data.user.user_metadata?.username || email.split('@')[0] };
+  } else {
+    const result = LocalDB.login(email, password);
+    if (result.error) { showToast(result.error, true); return; }
+    currentUser = result.user;
+    LocalDB.setSession(currentUser);
+  }
+
+  showToast(`欢迎回来，${currentUser.username}！`);
+  updateNavAuth();
+  goPage('home');
+}
+
+async function handleRegister() {
+  const username = document.getElementById('reg-username').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const password = document.getElementById('reg-password').value;
+  if (!username || !email || !password) { showToast('请填写完整信息', true); return; }
+  if (password.length < 6) { showToast('密码至少6位', true); return; }
+
+  if (USE_SUPABASE) {
+    const { data, error } = await supabase_client.auth.signUp({ email, password, options: { data: { username } } });
+    if (error) { showToast(error.message, true); return; }
+    currentUser = { id: data.user.id, email, username };
+  } else {
+    const result = LocalDB.register(username, email, password);
+    if (result.error) { showToast(result.error, true); return; }
+    currentUser = result.user;
+    LocalDB.setSession(currentUser);
+  }
+
+  showToast(`注册成功，欢迎加入！${currentUser.username}`);
+  updateNavAuth();
+  goPage('home');
+}
+
+async function handleLogout() {
+  if (USE_SUPABASE) await supabase_client.auth.signOut();
+  else LocalDB.clearSession();
+  currentUser = null;
+  updateNavAuth();
+  showToast('已退出登录');
+  goPage('home');
+}
+
+// =============================================
+// 帖子列表
+// =============================================
+async function loadPosts() {
+  const container = document.getElementById('post-list');
+  container.innerHTML = '<div style="text-align:center;padding:40px"><span class="loading">⟳</span></div>';
+
+  let posts = [];
+  if (USE_SUPABASE) {
+    const { data } = await supabase_client.from('posts').select('*').order('created_at', { ascending: false });
+    posts = data || [];
+  } else {
+    posts = LocalDB.getPosts();
+  }
+
+  if (posts.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">📭</div>
+        <div class="empty-state-text">还没有帖子，来发第一帖吧！</div>
+        <button class="btn btn-black" onclick="goPage('auth')">加入并发帖</button>
+      </div>`;
+    return;
+  }
+
+  // 获取当前用户点赞状态
+  let userLikes = new Set();
+  if (currentUser && USE_SUPABASE) {
+    const { data: likesData } = await supabase_client.from('likes').select('post_id').eq('user_id', currentUser.id);
+    userLikes = new Set((likesData || []).map(l => l.post_id));
+  }
+
+  const cards = await Promise.all(posts.map(p => {
+    const liked = currentUser ? (USE_SUPABASE ? userLikes.has(p.id) : LocalDB.isLiked(p.id, currentUser.id)) : false;
+    return renderPostCard(p, liked);
+  }));
+  container.innerHTML = `<div class="post-grid">${cards.join('')}</div>`;
+}
+
+function renderPostCard(p, liked = false) {
+  const tags = Array.isArray(p.tags) ? p.tags : (p.tags ? JSON.parse(p.tags) : []);
+  const timeStr = formatTime(p.created_at);
+  return `
+    <div class="card post-card" onclick="openPost('${p.id}')">
+      <div class="post-card-header">
+        <div class="avatar">${(p.username||'?')[0]}</div>
+        <span class="post-author">${p.username || '匿名'}</span>
+        <span class="post-time">${timeStr}</span>
+      </div>
+      <div class="post-title">${escapeHtml(p.title)}</div>
+      <div class="post-excerpt">${escapeHtml((p.content||'').substring(0, 80))}${(p.content||'').length > 80 ? '...' : ''}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+        ${tags.map(t => `<span class="tag">${t}</span>`).join('')}
+      </div>
+      <div class="post-footer">
+        <div class="post-like ${liked ? 'liked' : ''}" onclick="event.stopPropagation();quickLike(event,'${p.id}')">
+          ${liked ? '❤️' : '🤍'} <span id="like-count-${p.id}">${p.likes || 0}</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+// =============================================
+// 帖子详情
+// =============================================
+async function openPost(id) {
+  currentPostId = id;
+  goPage('detail');
+  renderDetailPage(id);
+}
+
+async function renderDetailPage(id) {
+  const container = document.getElementById('detail-content');
+  const commentsArea = document.getElementById('comments-area');
+
+  let post;
+  if (USE_SUPABASE) {
+    const { data } = await supabase_client.from('posts').select('*').eq('id', id).single();
+    post = data;
+  } else {
+    post = LocalDB.getPost(id);
+  }
+
+  if (!post) { container.innerHTML = '<p>帖子不存在</p>'; return; }
+
+  const tags = Array.isArray(post.tags) ? post.tags : (post.tags ? JSON.parse(post.tags) : []);
+  let isLiked = false;
+  if (currentUser) {
+    if (USE_SUPABASE) {
+      const { data: likeData } = await supabase_client.from('likes').select('*').eq('post_id', id).eq('user_id', currentUser.id).single();
+      isLiked = !!likeData;
+    } else {
+      isLiked = LocalDB.isLiked(id, currentUser.id);
+    }
+  }
+
+  container.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+      <div class="avatar" style="width:44px;height:44px;font-size:18px">${(post.username||'?')[0]}</div>
+      <div>
+        <div style="font-weight:700">${post.username || '匿名'}</div>
+        <div style="font-size:12px;color:var(--gray)">${formatTime(post.created_at)}</div>
+      </div>
+    </div>
+    <div class="detail-title">${escapeHtml(post.title)}</div>
+    <div class="detail-meta">
+      ${tags.map(t => `<span class="tag">${t}</span>`).join('')}
+    </div>
+    <div class="detail-body">${escapeHtml(post.content || '').replace(/\n/g, '<br>')}</div>
+    <div class="detail-actions">
+      <button class="like-btn-big ${isLiked ? 'liked' : ''}" id="detail-like-btn" onclick="handleLike('${id}')">
+        ${isLiked ? '❤️' : '🤍'} <span id="detail-like-count">${post.likes || 0}</span> 点赞
+      </button>
+    </div>`;
+
+  // 加载评论
+  await loadComments(id, commentsArea);
+}
+
+async function handleLike(postId) {
+  if (!currentUser) { showToast('请先登录再点赞', true); goPage('auth'); return; }
+
+  if (USE_SUPABASE) {
+    // 检查是否已点赞
+    const { data: existing } = await supabase_client.from('likes').select('*').eq('post_id', postId).eq('user_id', currentUser.id).single();
+    if (existing) {
+      // 取消点赞
+      await supabase_client.from('likes').delete().eq('id', existing.id);
+    } else {
+      // 添加点赞
+      await supabase_client.from('likes').insert({ post_id: postId, user_id: currentUser.id });
+    }
+    // 重新计算点赞数
+    const { count } = await supabase_client.from('likes').select('*', { count: 'exact', head: true }).eq('post_id', postId);
+    const newCount = count || 0;
+    await supabase_client.from('posts').update({ likes: newCount }).eq('id', postId);
+    // 更新UI
+    const btn = document.getElementById('detail-like-btn');
+    if (btn) {
+      const liked = !existing;
+      btn.className = `like-btn-big ${liked ? 'liked' : ''}`;
+      btn.innerHTML = `${liked ? '❤️' : '🤍'} <span id="detail-like-count">${newCount}</span> 点赞`;
+    }
+    const listCount = document.getElementById(`like-count-${postId}`);
+    if (listCount) listCount.textContent = newCount;
+    return;
+  }
+
+  const result = LocalDB.toggleLike(postId, currentUser.id);
+  const btn = document.getElementById('detail-like-btn');
+  const countEl = document.getElementById('detail-like-count');
+  if (btn) {
+    btn.className = `like-btn-big ${result.liked ? 'liked' : ''}`;
+    btn.innerHTML = `${result.liked ? '❤️' : '🤍'} <span id="detail-like-count">${result.count}</span> 点赞`;
+  }
+  const listCount = document.getElementById(`like-count-${postId}`);
+  if (listCount) listCount.textContent = result.count;
+}
+
+async function quickLike(e, postId) {
+  if (!currentUser) { showToast('请先登录', true); return; }
+  if (USE_SUPABASE) {
+    const { data: existing } = await supabase_client.from('likes').select('*').eq('post_id', postId).eq('user_id', currentUser.id).single();
+    if (existing) {
+      await supabase_client.from('likes').delete().eq('id', existing.id);
+    } else {
+      await supabase_client.from('likes').insert({ post_id: postId, user_id: currentUser.id });
+    }
+    const { count } = await supabase_client.from('likes').select('*', { count: 'exact', head: true }).eq('post_id', postId);
+    const newCount = count || 0;
+    await supabase_client.from('posts').update({ likes: newCount }).eq('id', postId);
+    const countEl = document.getElementById(`like-count-${postId}`);
+    if (countEl) countEl.textContent = newCount;
+    const el = e.currentTarget;
+    const liked = !existing;
+    el.className = `post-like ${liked ? 'liked' : ''}`;
+    el.innerHTML = `${liked ? '❤️' : '🤍'} <span id="like-count-${postId}">${newCount}</span>`;
+    return;
+  }
+  const result = LocalDB.toggleLike(postId, currentUser.id);
+  const countEl = document.getElementById(`like-count-${postId}`);
+  if (countEl) countEl.textContent = result.count;
+  const el = e.currentTarget;
+  el.className = `post-like ${result.liked ? 'liked' : ''}`;
+  el.innerHTML = `${result.liked ? '❤️' : '🤍'} <span id="like-count-${postId}">${result.count}</span>`;
+}
+
+// =============================================
+// 评论
+// =============================================
+async function loadComments(postId, container) {
+  let comments = [];
+  if (USE_SUPABASE) {
+    const { data } = await supabase_client.from('comments').select('*').eq('post_id', postId).order('created_at', { ascending: true });
+    comments = data || [];
+  } else {
+    comments = LocalDB.getComments(postId);
+  }
+
+  container.innerHTML = `
+    <div class="comments-section">
+      <h3>评论 (${comments.length})</h3>
+      <div class="comment-form">
+        <textarea id="comment-input" class="form-input" placeholder="${currentUser ? '说说你的想法...' : '登录后才能评论'}" ${!currentUser ? 'disabled' : ''} rows="3"></textarea>
+        <div style="margin-top:12px;text-align:right">
+          <button class="btn btn-black" onclick="submitComment('${postId}')">发表评论</button>
+        </div>
+      </div>
+      <div class="comment-list">
+        ${comments.length === 0 ? '<div class="empty-state" style="padding:30px"><div class="empty-state-icon">💬</div><div class="empty-state-text">还没有评论，来说第一句</div></div>' : 
+          comments.map(c => `
+            <div class="comment-item">
+              <div class="comment-header">
+                <div class="avatar" style="width:32px;height:32px;font-size:13px">${(c.username||'?')[0]}</div>
+                <span class="comment-author">${c.username || '匿名'}</span>
+                <span class="comment-time">${formatTime(c.created_at)}</span>
+              </div>
+              <div class="comment-body">${escapeHtml(c.content).replace(/\n/g, '<br>')}</div>
+            </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+async function submitComment(postId) {
+  if (!currentUser) { showToast('请先登录', true); goPage('auth'); return; }
+  const input = document.getElementById('comment-input');
+  const content = input.value.trim();
+  if (!content) { showToast('评论不能为空', true); return; }
+
+  if (USE_SUPABASE) {
+    const { error } = await supabase_client.from('comments').insert({ post_id: postId, user_id: currentUser.id, username: currentUser.username, content });
+    if (error) { showToast(error.message, true); return; }
+  } else {
+    LocalDB.addComment(postId, currentUser.id, content);
+  }
+
+  input.value = '';
+  showToast('评论成功！');
+  await loadComments(postId, document.getElementById('comments-area'));
+}
+
+// =============================================
+// 发帖
+// =============================================
+function toggleTag(btn, tag) {
+  if (selectedTags.has(tag)) { selectedTags.delete(tag); btn.classList.remove('selected'); }
+  else { selectedTags.add(tag); btn.classList.add('selected'); }
+}
+
+function updateCount(input, countId, max) {
+  document.getElementById(countId).textContent = input.value.length;
+}
+
+async function handleSubmitPost() {
+  if (!currentUser) { showToast('请先登录', true); goPage('auth'); return; }
+  const title = document.getElementById('new-title').value.trim();
+  const content = document.getElementById('new-content').value.trim();
+  if (!title) { showToast('请填写标题', true); return; }
+  if (!content) { showToast('请填写内容', true); return; }
+
+  const tags = [...selectedTags];
+
+  if (USE_SUPABASE) {
+    const { error } = await supabase_client.from('posts').insert({ user_id: currentUser.id, username: currentUser.username, title, content, tags, likes: 0 });
+    if (error) { showToast(error.message, true); return; }
+  } else {
+    LocalDB.createPost(currentUser.id, title, content, tags);
+  }
+
+  // 重置表单
+  document.getElementById('new-title').value = '';
+  document.getElementById('new-content').value = '';
+  document.getElementById('title-count').textContent = '0';
+  document.getElementById('content-count').textContent = '0';
+  document.querySelectorAll('.manga-tag-btn.selected').forEach(b => b.classList.remove('selected'));
+  selectedTags.clear();
+
+  showToast('发帖成功！');
+  goPage('home');
+}
+
+// =============================================
+// 个人主页
+// =============================================
+async function loadProfile() {
+  const container = document.getElementById('profile-content');
+  if (!currentUser) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">👤</div>
+        <div class="empty-state-text">请先登录查看个人主页</div>
+        <button class="btn btn-black" onclick="goPage('auth')">去登录</button>
+      </div>`;
+    return;
+  }
+
+  let posts = [];
+  if (USE_SUPABASE) {
+    const { data } = await supabase_client.from('posts').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false });
+    posts = data || [];
+  } else {
+    posts = LocalDB.getUserPosts(currentUser.id);
+  }
+
+  container.innerHTML = `
+    <div class="profile-header">
+      <div class="profile-avatar">${(currentUser.username||'U')[0]}</div>
+      <div class="profile-info">
+        <div class="profile-name">${currentUser.username}</div>
+        <div class="profile-email">${currentUser.email}</div>
+        <div class="profile-stats">
+          <div class="stat"><div class="stat-num">${posts.length}</div><div class="stat-label">发帖</div></div>
+          <div class="stat"><div class="stat-num">${posts.reduce((s,p) => s + (p.likes||0), 0)}</div><div class="stat-label">获赞</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="section-title" style="font-family:var(--font-hand);font-size:28px;margin-bottom:20px">我的帖子</div>
+    ${posts.length === 0 ? 
+      `<div class="empty-state"><div class="empty-state-icon">📝</div><div class="empty-state-text">还没有发过帖子</div><button class="btn btn-black" onclick="goPage('post')">立即发帖</button></div>` :
+      `<div class="post-grid">${posts.map(p => renderPostCard(p, false)).join('')}</div>`}`;
+}
+
+// =============================================
+// 工具函数
+// =============================================
+function formatTime(iso) {
+  if (!iso) return '';
+  const diff = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(diff / 60000);
+  const h = Math.floor(diff / 3600000);
+  const d = Math.floor(diff / 86400000);
+  if (m < 1) return '刚刚';
+  if (m < 60) return `${m}分钟前`;
+  if (h < 24) return `${h}小时前`;
+  if (d < 30) return `${d}天前`;
+  return new Date(iso).toLocaleDateString('zh-CN');
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function showSupabaseSetup() {
+  alert(`📋 Supabase 接入教程（免费，5分钟）\n\n1. 访问 https://supabase.com → 注册账号 → 新建项目\n\n2. 进入项目 → Settings → API → 复制：\n   - Project URL\n   - anon/public key\n\n3. 打开这个HTML文件，找到顶部代码：\n   const SUPABASE_URL = 'YOUR_SUPABASE_URL';\n   const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';\n   替换成你的真实值\n\n4. 在 Supabase 控制台创建3个表：\n   - posts (id, user_id, username, title, content, tags, likes, created_at)\n   - comments (id, post_id, user_id, username, content, created_at)\n   - likes (id, post_id, user_id)\n\n完成后帖子数据就会自动同步到云端！`);
+}
+</script>
+</body>
+</html>
